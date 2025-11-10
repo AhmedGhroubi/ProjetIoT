@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="status_urgent_red">#E74C3C</color>
+    <color name="status_soon_orange">#F39C12</color>
+    <color name="green_primary">#2ECC71</color>
+    <color name="status_ok_green">#27AE60</color>
+    <color name="status_warning_red">#E74C3C</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
