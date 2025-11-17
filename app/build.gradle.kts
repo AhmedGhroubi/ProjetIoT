@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.material3)
     implementation(libs.ui.tooling.preview)
     implementation(libs.firebase.appdistribution.gradle)
+    implementation(libs.foundation.layout)
     debugImplementation(libs.ui.tooling)
     implementation(libs.coil.compose)
 

@@ -8,14 +8,17 @@ import retrofit2.http.Path
 interface ApiService {
 
     /**
-     * Fetches the current status of a specific fridge.
-     * The {fridgeId} part of the URL will be replaced by the value passed to the function.
-     * For example, getFridgeStatus("my_fridge_123") would call "/fridge/my_fridge_123/status".
+     * [GET] Fetches the current list of items in the fridge.
+     * Corresponds to: GET /api/fridge-contents
      */
-    @GET("fridge/{fridgeId}/status")
-    suspend fun getFridgeStatus(@Path("fridgeId") fridgeId: String): Response<FridgeStatus>
+    @GET("api/fridge-contents")
+    suspend fun getFridgeContents(): FridgeResponse
 
-    // You could add more API calls here later, for example:
-    // @POST("fridge/{fridgeId}/settings")
-    // suspend fun updateFridgeSettings(...)
+    /**
+     * [GET] Fetches recipe ideas based on fridge inventory.
+     * Prioritizes items expiring soon.
+     * Corresponds to: GET /api/recipe
+     */
+    @GET("api/recipe")
+    suspend fun getRecipes(): RecipeResponse
 }

@@ -1,30 +1,32 @@
-package com.example.projetiot
-
+// --- IMPORTS (you will need these new ones) ---
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.collectAsState // <-- Add this import
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,114 +34,92 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModel
 import coil.compose.AsyncImage
-import kotlinx.coroutines.launch
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.GET
-import com.google.gson.annotations.SerializedName
+import com.example.projetiot.data.FridgeItem
+import com.example.projetiot.data.FridgeRepository
+import com.example.projetiot.data.Product
+import com.example.projetiot.data.ProductListUiState
+import com.example.projetiot.data.ProductListViewModel
+import com.example.projetiot.data.calculateDaysRemaining
+import com.example.projetiot.data.formatDate
+import kotlinx.coroutines.flow.StateFlow
 
-// Data classes
-data class Product(
-    val _id: String,
-    val name: String,
-    val expiration_date: String,
-    val confidence: Double,
-    val is_approximate: Boolean,
-    val imageUrl: String
-)
-
-data class FridgeResponse(
-    val count: Int,
-    val items: List<Product>
-)
-
-// Retrofit API interface
-interface FridgeApi {
-    @GET("api/fridge-contents")
-    suspend fun getFridgeContents(): FridgeResponse
-}
-
-// Retrofit singleton
-object RetrofitClient {
-    private const val BASE_URL = "http://10.24.48.97:5001/"
-
-    val api: FridgeApi = Retrofit.Builder()
-        .baseUrl(BASE_URL)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(FridgeApi::class.java)
-}
-
+// --- UPDATED MainActivity ---
 class MainActivity : ComponentActivity() {
+
+    // --- This is a simple ViewModel Factory ---
+    // A library like Hilt makes this much easier, but this works for now.
+    // It teaches the Activity how to create the ViewModel and give it the Repository.
+    private val viewModel: ProductListViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val api = RetrofitClient.api
+                val repository = FridgeRepository(api)
+                return ProductListViewModel(repository) as T
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         this.enableEdgeToEdge()
 
         setContent {
-            ProductListScreen()
+            // Pass the single ViewModel instance to your screen
+            ProductListScreen(viewModel = viewModel)
         }
     }
 }
 
+// --- UPDATED ProductListScreen ---
+// It's now "dumber" - it just shows what the ViewModel tells it to.
 @Composable
-fun ProductListScreen() {
-    var products by remember { mutableStateOf<List<Product>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        scope.launch {
-            try {
-                val response = RetrofitClient.api.getFridgeContents()
-                products = response.items
-                isLoading = false
-            } catch (e: Exception) {
-                error = e.message ?: "Unknown error"
-                isLoading = false
-            }
-        }
-    }
+fun ProductListScreen(viewModel: ProductListViewModel) {
+    // Collect the state from the ViewModel
+    // This is lifecycle-aware and survives screen rotation
+    val uiState by viewModel.uiState.collectAsState()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
     ) {
-        when {
-            isLoading -> {
+        // Handle the state
+        when (val state = uiState) {
+            is ProductListUiState.Loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
-            error != null -> {
+            is ProductListUiState.Error -> {
                 Text(
-                    text = "Error: $error",
+                    text = "Error: ${state.message}",
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(16.dp),
                     color = Color.Red
                 )
             }
-            products.isEmpty() -> {
-                Text(
-                    text = "No products found",
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(16.dp)
-                )
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(products) { product ->
-                        ProductCard(product)
+            is ProductListUiState.Success -> {
+                if (state.products.isEmpty()) {
+                    Text(
+                        text = "No products found",
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(state.products) { product ->
+                            ProductCard(product)
+                        }
                     }
                 }
             }
@@ -148,7 +128,7 @@ fun ProductListScreen() {
 }
 
 @Composable
-fun ProductCard(product: Product) {
+fun ProductCard(product: FridgeItem) { // Renamed x0 to product
     val daysRemaining = calculateDaysRemaining(product.expiration_date)
     val statusColor = when {
         daysRemaining <= 0 -> Color(0xFFE74C3C)  // Red - expired
@@ -214,48 +194,13 @@ fun ProductCard(product: Product) {
                     contentDescription = product.name,
                     modifier = Modifier
                         .size(60.dp)
-                        .background(
+                        .background( // Use a background for the shape
                             color = Color.LightGray,
                             shape = RoundedCornerShape(50)
                         ),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop // Use Crop to fill the circle
                 )
             }
         }
-    }
-}
-
-fun calculateDaysRemaining(expirationDate: String): Int {
-    return try {
-        val dateString = expirationDate.split("(")[0].trim()
-        // Parse ISO format manually for API 24 compatibility
-        val parts = dateString.split("T")[0].split("-")
-        val year = parts[0].toInt()
-        val month = parts[1].toInt()
-        val day = parts[2].toInt()
-
-        val calendar = java.util.Calendar.getInstance()
-        val expCalendar = java.util.Calendar.getInstance()
-        expCalendar.set(year, month - 1, day)
-
-        val diffMs = expCalendar.timeInMillis - calendar.timeInMillis
-        val days = (diffMs / (1000 * 60 * 60 * 24)).toInt()
-        days
-    } catch (e: Exception) {
-        -1
-    }
-}
-
-fun formatDate(expirationDate: String): String {
-    return try {
-        val dateString = expirationDate.split("(")[0].trim()
-        // Parse ISO format manually for API 24 compatibility
-        val parts = dateString.split("T")[0].split("-")
-        val year = parts[0]
-        val month = parts[1]
-        val day = parts[2]
-        "$day/$month/$year"
-    } catch (e: Exception) {
-        expirationDate
     }
 }
