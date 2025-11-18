@@ -1,4 +1,5 @@
-import com.example.projetiot.data.ApiService
+package com.example.projetiot.data
+
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 

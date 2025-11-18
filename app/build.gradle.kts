@@ -1,9 +1,7 @@
-import org.gradle.kotlin.dsl.implementation
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -16,7 +14,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -29,23 +26,32 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
+
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
     }
+
+
     buildFeatures {
         compose = true
     }
 }
 
 dependencies {
-    // Networking
-    implementation(libs.retrofit)
-    implementation(libs.converter.gson)
-    implementation(libs.gson)
+
+    // Compose BOM
+    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    implementation(composeBom)
+    testImplementation(composeBom)
+    androidTestImplementation(composeBom)
 
     // Compose
     implementation(libs.activity.compose)
@@ -53,26 +59,20 @@ dependencies {
     implementation(libs.foundation)
     implementation(libs.material3)
     implementation(libs.ui.tooling.preview)
-    implementation(libs.firebase.appdistribution.gradle)
-    implementation(libs.foundation.layout)
     debugImplementation(libs.ui.tooling)
-    implementation(libs.coil.compose)
-
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
-    implementation(composeBom)
-    testImplementation(composeBom)
-    androidTestImplementation(composeBom)
     implementation(libs.material.icons.core)
     implementation(libs.material.icons.extended)
-    // Core Android
+    implementation(libs.coil.compose)
+
+    // Networking
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+    implementation(libs.gson)
+
+    // Core Android (à garder seulement si tu utilises des vues XML)
+    implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.material)
-    implementation(libs.activity)
-    implementation(libs.constraintlayout)
-    implementation(libs.core.ktx)
-    implementation(libs.runtime)
-    implementation(libs.recyclerview)
-    implementation(libs.gridlayout)
 
     // Testing
     testImplementation(libs.junit)

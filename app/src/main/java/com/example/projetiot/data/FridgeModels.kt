@@ -67,18 +67,6 @@ data class RecipeInfo(
  * Matches the 'FridgeResponse' from our Node.js server.
  */
 
-/**
- * Represents a single item in the fridge.
- * I'm naming this 'Product' to match your Composable code.
- */
-data class Product(
-    val name: String,
-    // Use @SerializedName to match the snake_case from the server
-    @SerializedName("expiration_date") val expiration_date: String?, // Make this nullable
-    @SerializedName("is_approximate") val is_approximate: Boolean?,
-    @SerializedName("imageUrl") val imageUrl: String
-)
-
 
 // --- HELPER FUNCTIONS (Updated for null-safety) ---
 
@@ -114,7 +102,7 @@ fun formatDate(expirationDate: String?): String {
         // Your existing logic
         val dateString = expirationDate.split("T")[0]
         val parts = dateString.split("-")
-        "$parts[2] / $parts[1] / $parts[0]"
+        "${parts[2]} / ${parts[1]} / ${parts[0]}"
     } catch (e: Exception) {
         "Invalid Date"
     }
