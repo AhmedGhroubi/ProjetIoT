@@ -56,7 +56,7 @@ data class RecipeInfo(
     val title: String,
     val description: String,
     val thumbnail: String, // URL to the recipe image
-    val source: String? // URL to the recipe source (website or YouTube)
+    val source_url: String? // URL to the recipe source (website or YouTube)
 )
 
 
