@@ -1,8 +1,6 @@
 package com.example.projetiot.data
 
-import retrofit2.Response
 import retrofit2.http.GET
-import retrofit2.http.Path
 
 // In app/src/main/java/com/example/projetiot/data/ApiService.kt
 interface ApiService {

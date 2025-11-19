@@ -27,9 +27,9 @@ data class FridgeItem(
     val name: String,
     val expiration_date: String?, // ISO date string, e.g., "2025-11-20T00:00:00.000Z"
     val is_approximate: Boolean?,
-    val imageUrl: String ,// URL to TheMealDB ingredient image
+    val imageUrl: String,// URL to TheMealDB ingredient image
     // You may also get the MongoDB '_id' field if you need it:
-     @SerializedName("_id") val id: String
+    @SerializedName("_id") val id: String
 )
 
 /**

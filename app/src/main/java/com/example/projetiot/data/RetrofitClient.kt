@@ -9,7 +9,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 object RetrofitClient {
 
     // Your server's base URL
-    private const val BASE_URL = "http://10.24.48.97:5001/"
+    private const val BASE_URL = "https://fxqxbnqv-5001.uks1.devtunnels.ms/"
 
     // 1. Build the Retrofit instance
     private val retrofit = Retrofit.Builder()

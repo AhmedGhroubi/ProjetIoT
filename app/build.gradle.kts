@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+configurations.all {
+    exclude(group = "xpp3", module = "xpp3")
+}
+
 android {
     namespace = "com.example.projetiot"
     compileSdk = 36
@@ -32,13 +36,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-
     kotlin {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
         }
     }
-
 
     buildFeatures {
         compose = true
@@ -47,6 +49,7 @@ android {
 
 dependencies {
 
+    implementation(libs.navigation.safe.args.generator)
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
@@ -58,18 +61,21 @@ dependencies {
     implementation(libs.ui)
     implementation(libs.foundation)
     implementation(libs.material3)
+    implementation("androidx.compose.material:material")
     implementation(libs.ui.tooling.preview)
     debugImplementation(libs.ui.tooling)
     implementation(libs.material.icons.core)
     implementation(libs.material.icons.extended)
     implementation(libs.coil.compose)
+    implementation(libs.material3.android)
+    implementation(libs.material3.window.size.class1.android)
 
     // Networking
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
     implementation(libs.gson)
 
-    // Core Android (à garder seulement si tu utilises des vues XML)
+    // Core Android
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.material)
