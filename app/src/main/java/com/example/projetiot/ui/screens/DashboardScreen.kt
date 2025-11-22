@@ -1,6 +1,7 @@
 package com.example.projetiot.ui.screens
 
-
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.DoorFront
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -26,63 +30,100 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.projetiot.data.DashboardUiState
 
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
-fun DashboardScreen(innerPadding: PaddingValues) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+fun DashboardScreen(
+    uiState: DashboardUiState,
+    innerPadding: PaddingValues,
+    onRefresh: () -> Unit,
+) {
+
+    val isRefreshing = uiState is DashboardUiState.Loading
+    val pullRefreshState = rememberPullRefreshState(isRefreshing, onRefresh)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-            .background(Color(0xFFF7F9F9))
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .pullRefresh(pullRefreshState)
     ) {
-        item {
-            DashboardCard(
-                title = "Température",
-                value = "4°C",
-                icon = Icons.Default.Thermostat,
-                valueColor = Color(0xFF34495E),
-                iconTint = Color(0xFF27AE60)
-            )
+        when (val state = uiState) {
+            is DashboardUiState.Loading -> {
+                // The PullRefreshIndicator will be displayed
+            }
+
+            is DashboardUiState.Error -> {
+                Text(
+                    text = state.message,
+                    color = Color.Red,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            is DashboardUiState.Success -> {
+                val sensorData = state.data.sensorData
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFFF7F9F9))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item {
+                        DashboardCard(
+                            title = "Température",
+                            value = "${sensorData?.temperature?:0.0}°C",
+                            icon = Icons.Default.Thermostat,
+                            valueColor = Color(0xFF34495E),
+                            iconTint = Color(0xFF27AE60)
+                        )
+                    }
+                    item {
+                        DashboardCard(
+                            title = "Humidité",
+                            value = "${sensorData?.humidity?:0.0}%",
+                            icon = Icons.Default.WaterDrop,
+                            valueColor = Color(0xFF34495E),
+                            iconTint = Color(0xFF27AE60)
+                        )
+                    }
+                    item {
+                        DashboardCard(
+                            title = "Qualité de l'Air",
+                            value = "${sensorData?.gas?:0.0}%",
+                            icon = Icons.Default.Air,
+                            valueColor = Color(0xFF27AE60),
+                            iconTint = Color(0xFF27AE60)
+                        )
+                    }
+                    item {
+                        CameraCard(imageBase64 = state.data.imageBase64)
+                    }
+                }
+            }
         }
-        item {
-            DashboardCard(
-                title = "Statut Porte",
-                value = "Fermée",
-                icon = Icons.Default.DoorFront,
-                valueColor = Color(0xFF27AE60),
-                iconTint = Color(0xFF27AE60)
-            )
-        }
-        item {
-            DashboardCard(
-                title = "Qualité de l'Air",
-                value = "Normale",
-                icon = Icons.Default.Air,
-                valueColor = Color(0xFF27AE60),
-                iconTint = Color(0xFF27AE60)
-            )
-        }
-        item {
-            CameraCard()
-        }
+        PullRefreshIndicator(
+            refreshing = isRefreshing,
+            state = pullRefreshState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 
 @Composable
 private fun DashboardCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    valueColor: Color,
-    iconTint: Color
+    title: String, value: String, icon: ImageVector, valueColor: Color, iconTint: Color
 ) {
     Card(
         modifier = Modifier
@@ -122,7 +163,7 @@ private fun DashboardCard(
 }
 
 @Composable
-private fun CameraCard() {
+private fun CameraCard(imageBase64: String) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -131,13 +172,13 @@ private fun CameraCard() {
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Icon(
-                imageVector = Icons.Default.PhotoCamera,
+            val imageBytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT)
+            val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+            Image(
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Vue Intérieure",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                tint = Color.LightGray
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
             Text(
                 text = "Vue Intérieure",
@@ -147,7 +188,7 @@ private fun CameraCard() {
                     .background(Color(0x80000000))
                     .padding(8.dp),
                 color = Color.White,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
     }

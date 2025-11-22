@@ -16,23 +16,58 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.projetiot.data.DashboardViewModel
 import com.example.projetiot.data.ProductViewModel
 import com.example.projetiot.data.RecipeViewModel
 import com.example.projetiot.ui.components.AppBottomNavigation
 import com.example.projetiot.ui.components.AppTopBar
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
     productViewModel: ProductViewModel,
-    recipeViewModel: RecipeViewModel
+    recipeViewModel: RecipeViewModel,
+    dashboardViewModel: DashboardViewModel
 ) {
     val uiState by productViewModel.uiState.collectAsState()
     val recipeUiState by recipeViewModel.recipeUiState.collectAsState()
+    val dashboardUiState by dashboardViewModel.uiState.collectAsState()
+    val notifications by dashboardViewModel.notifications.collectAsState()
+    val hasUnreadNotifications by dashboardViewModel.hasUnreadNotifications.collectAsState()
+
     var selectedItemIndex by remember { mutableIntStateOf(0) }
 
+    val title = when (selectedItemIndex) {
+        0 -> "Products"
+        1 -> "Recipes"
+        2 -> "Dashboard"
+        else -> "ProjetIoT"
+    }
+
+    val timeFormatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
     Scaffold(
-        topBar = { AppTopBar() },
+        topBar = {
+            AppTopBar(
+                title = title,
+                notifications = notifications.map { notification ->
+                    val time = timeFormatter.format(Date(notification.timestamp))
+                    "$time - ${notification.title}: ${notification.message}"
+                },
+                hasUnreadNotifications = hasUnreadNotifications,
+                onNotificationItemClick = { message ->
+                    val notification = notifications.firstOrNull { "${it.title}: ${it.message}" == message }
+                    if (notification != null) {
+                        dashboardViewModel.markNotificationAsRead(notification)
+                    }
+                },
+                onNotificationIconClick = { dashboardViewModel.checkForAlerts() },
+                onNotificationsDismiss = { dashboardViewModel.clearAllNotifications() }
+            )
+        },
         bottomBar = {
             AppBottomNavigation(
                 selectedItemIndex = selectedItemIndex,
@@ -46,12 +81,18 @@ fun AppNavigation(
                 onRefresh = { productViewModel.refreshProducts() },
                 innerPadding = innerPadding
             )
+
             1 -> RecipeListScreen(
                 uiState = recipeUiState,
                 onRefresh = { recipeViewModel.refreshRecipes() },
                 innerPadding = innerPadding
             )
-            2 -> DashboardScreen(innerPadding = innerPadding)
+
+            2 -> DashboardScreen(
+                uiState = dashboardUiState,
+                onRefresh = { dashboardViewModel.fetchLatestData() },
+                innerPadding = innerPadding
+            )
         }
     }
 }

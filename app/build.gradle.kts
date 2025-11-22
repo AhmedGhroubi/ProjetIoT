@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 configurations.all {
@@ -61,7 +63,7 @@ dependencies {
     implementation(libs.ui)
     implementation(libs.foundation)
     implementation(libs.material3)
-    implementation("androidx.compose.material:material")
+    implementation(libs.androidx.material)
     implementation(libs.ui.tooling.preview)
     debugImplementation(libs.ui.tooling)
     implementation(libs.material.icons.core)
@@ -79,6 +81,15 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.material)
+    implementation(libs.work.runtime.ktx)
+
+    // Room
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+
+    // Firebase
+    implementation(libs.firebase.messaging)
 
     // Testing
     testImplementation(libs.junit)
